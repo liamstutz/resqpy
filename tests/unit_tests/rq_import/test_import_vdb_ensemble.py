@@ -7,6 +7,7 @@ import resqpy.olio.xml_et as rqet
 import resqpy.crs as rqc
 import math as maths
 from inspect import getsourcefile
+from resqpy.olio.exceptions import InvalidUnitError
 from resqpy.rq_import._import_vdb_ensemble import import_vdb_ensemble
 from resqpy.rq_import._import_nexus import import_nexus
 from resqpy.rq_import._import_vdb_all_grids import import_vdb_all_grids
@@ -302,3 +303,30 @@ def test_import_vdb_all_grids_selected_properties(tmp_path):
     grid = model.grid()
     pc = grid.extract_property_collection()
     assert pc.number_of_parts() == 5  # active property always added
+
+
+@pytest.mark.parametrize('importer', [import_nexus, import_vdb_all_grids, import_vdb_ensemble])
+def test_vdb_pressure_uom(tmp_path, importer):
+    base_folder = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+    ensemble_dir = f'{base_folder}/test_data/wren'
+    epc_file = f'{tmp_path}/pressure.epc'
+    if importer is import_vdb_ensemble:
+        importer(epc_file, ensemble_dir, timestep_selection = 'first', pressure_uom = 'bar')
+    else:
+        importer(epc_file[:-4],
+                 vdb_file = f'{ensemble_dir}/wren1.vdb',
+                 vdb_recurrent_properties = True,
+                 timestep_selection = 'first',
+                 pressure_uom = 'bar')
+
+    model = rq.Model(epc_file)
+    pc = model.grid().extract_property_collection()
+    pressure_parts = [part for part in pc.parts() if pc.property_kind_for_part(part) == 'pressure']
+    assert pressure_parts
+    assert all(pc.uom_for_part(part) == 'bar' for part in pressure_parts)
+    assert all(pc.uom_for_part(part) != 'bar' for part in pc.parts() if part not in pressure_parts)
+
+
+def test_invalid_pressure_uom_before_reading_vdb(tmp_path):
+    with pytest.raises(InvalidUnitError):
+        import_nexus(str(tmp_path / 'pressure'), vdb_file = 'unused.vdb', pressure_uom = 'm')

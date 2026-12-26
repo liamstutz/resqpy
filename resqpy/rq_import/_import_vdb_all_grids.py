@@ -33,7 +33,8 @@ def import_vdb_all_grids(resqml_file_root,
                          decoarsen = True,
                          timestep_selection = 'all',
                          create_property_set = False,
-                         vdb_property_list = None):
+                         vdb_property_list = None,
+                         pressure_uom = None):
     """Creates a RESQML dataset containing grids and grid properties, including LGRs, for a single realisation.
 
     arguments:
@@ -74,6 +75,8 @@ def import_vdb_all_grids(resqml_file_root,
           include in the import; if None, all properties are imported; vdb_static_properties and
           vdb_recurrent_properties boolean arguments must also be set True for respective properties
           to be included; ignored if not importing from vdb
+        - pressure_uom (str, optional): unit of VDB pressure values, e.g. 'bar', 'psi' or 'kPa'.
+          Overrides unit inference without converting the values.
     """
     vdbase = vdb.VDB(vdb_file)
     case_list = vdbase.cases()
@@ -116,5 +119,6 @@ def import_vdb_all_grids(resqml_file_root,
             create_property_set = create_property_set,
             grid_title = grid_name,
             mode = 'w' if index == 0 else 'a',
-            vdb_property_list = vdb_property_list)
+            vdb_property_list = vdb_property_list,
+            pressure_uom = pressure_uom)
         index += 1

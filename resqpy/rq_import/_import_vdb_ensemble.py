@@ -12,6 +12,7 @@ import resqpy.olio.xml_et as rqet
 import resqpy.property as rp
 import resqpy.rq_import as rqi
 import resqpy.time_series as rts
+import resqpy.weights_and_measures as bwam
 
 
 def import_vdb_ensemble(
@@ -27,7 +28,7 @@ def import_vdb_ensemble(
         create_property_set_per_realization = True,
         create_property_set_per_timestep = True,
         create_complete_property_set = False,
-        # remaining arguments only used if existing_epc is False
+        # geometry arguments only used if existing_epc is False
         extent_ijk = None,  # 3 element numpy vector
         corp_xy_units = 'm',
         corp_z_units = 'm',
@@ -43,7 +44,8 @@ def import_vdb_ensemble(
         max_z_void = 0.1,  # import will fail if vertical void greater than this is encountered
         split_pillars = True,
         split_tolerance = 0.01,  # applies to each of x, y, z differences
-        progress_fn = None):
+        progress_fn = None,
+        pressure_uom = None):
     """Adds properties from all vdb's within an ensemble directory tree to a single RESQML dataset.
 
     Referencing a shared grid.
@@ -95,6 +97,8 @@ def import_vdb_ensemble(
           point (and hence pillar) will be split
        progress_fn (function(float), optional): if present, this function is called at intervals during processing; it
           must accept one floating point argument which will range from 0.0 to 1.0
+       pressure_uom (str, optional): unit of VDB pressure values for all realisations, e.g. 'bar', 'psi' or 'kPa'.
+          Overrides unit inference without converting the values.
 
     returns:
        resqpy.Model object containing properties for all the realisations; hdf5 and epc files having been updated
@@ -114,6 +118,8 @@ def import_vdb_ensemble(
        are actually for the same date.
     """
 
+    if pressure_uom is not None:
+        pressure_uom = bwam.rq_uom(pressure_uom, quantity = 'pressure')
     assert epc_file.endswith('.epc')
     assert vdb_static_properties or vdb_recurrent_properties, 'no properties selected for ensemble import'
 
@@ -246,8 +252,10 @@ def import_vdb_ensemble(
                     if property_kind_list is not None and prop_kind not in property_kind_list and  \
                         prop_kind not in ['active', 'region initialization']:
                         continue
+                    uom = pressure_uom if prop_kind == 'pressure' else None
                     prop_import_collection.import_vdb_static_property_to_cache(vdbase,
                                                                                keyword,
+                                                                               uom = uom,
                                                                                realization = realisation,
                                                                                property_kind = prop_kind,
                                                                                facet_type = facet_type,
@@ -303,6 +311,7 @@ def import_vdb_ensemble(
                                 vdbase,
                                 r_timestep_number,
                                 keyword,
+                                uom = pressure_uom if prop_kind == 'pressure' else None,
                                 time_index = tni,  # index into recur_time_series
                                 realization = realisation,
                                 property_kind = prop_kind,

@@ -68,7 +68,8 @@ def import_nexus(
         grid_title = 'ROOT',
         mode = 'w',
         progress_fn = None,
-        vdb_property_list = None):
+        vdb_property_list = None,
+        pressure_uom = None):
     """Read a Nexus grid geometry (from ascii input or vdb) and optionally grid properties.
 
     arguments:
@@ -135,6 +136,8 @@ def import_nexus(
           include in the import; if None, all properties are imported; vdb_static_properties and
           vdb_recurrent_properties boolean arguments must also be set True for respective properties
           to be included; ignored if not importing from vdb
+        - pressure_uom (str, optional): unit of VDB pressure values, e.g. 'bar', 'psi' or 'kPa'.
+          Overrides unit inference without converting the values.
 
     returns:
         - resqml model in memory & written to disc
@@ -144,6 +147,8 @@ def import_nexus(
     assert mode in ['w', 'a']
 
     if vdb_file:
+        if pressure_uom is not None:
+            pressure_uom = bwam.rq_uom(pressure_uom, quantity = 'pressure')
         using_vdb = True
         corp_file = corp_bin_file = None
         grid_title = grid_title.upper()
@@ -358,7 +363,11 @@ def import_nexus(
                 for keyword in props:
                     if vdb_property_list is not None and keyword not in vdb_property_list:
                         continue
-                    prop_import_collection.import_vdb_static_property_to_cache(vdbase, keyword, grid_name = grid_title)
+                    uom = None
+                    if pressure_uom is not None and rp.property_kind_and_facet_from_keyword(keyword)[0] == 'pressure':
+                        uom = pressure_uom
+                    prop_import_collection.import_vdb_static_property_to_cache(vdbase, keyword, grid_name = grid_title,
+                                                                               uom = uom)
     #      if active_mask is not None:
     #         prop_import_collection.add_cached_array_to_imported_list(active_mask, active_mask_file, 'ACTIVE', property_kind = 'active',
     #                                                                  discrete = True, uom = None, time_index = None, null_value = None)
@@ -553,6 +562,7 @@ def import_nexus(
                             timestep_number,  # also used as time_index?
                             keyword,
                             grid_name = grid_title,
+                            uom = pressure_uom if prop_kind == 'pressure' else None,
                             property_kind = prop_kind,
                             facet_type = facet_type,
                             facet = facet)
