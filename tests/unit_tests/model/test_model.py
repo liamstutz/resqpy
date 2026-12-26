@@ -50,6 +50,21 @@ def test_model(tmp_path):
     assert not model.uuid_is_present(bu.new_uuid())
 
 
+@pytest.mark.parametrize('hdf5_type, xsd_type, value', [('DoubleHdf5Array', 'double', 1.5),
+                                                        ('IntegerHdf5Array', 'int', 0),
+                                                        ('BooleanHdf5Array', 'boolean', False)])
+def test_constant_array_count_type(tmp_model, hdf5_type, xsd_type, value):
+    patch = tmp_model.create_patch(bu.new_uuid(),
+                                   hdf5_type = hdf5_type,
+                                   xsd_type = xsd_type,
+                                   const_value = value,
+                                   const_count = 6)
+    count = rqet.find_nested_tags(patch, ['Values', 'Count'])
+    assert rqet.node_type(count) == 'positiveInteger'
+    assert count.text == '6'
+    assert rqet.node_type(rqet.find_tag(patch, 'RepresentationPatchIndex')) == 'nonNegativeInteger'
+
+
 def test_model_iterators(example_model_with_well):
 
     model, well_interp, datum, traj = example_model_with_well

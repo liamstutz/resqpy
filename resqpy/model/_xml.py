@@ -535,7 +535,7 @@ def _create_patch(model,
         const_value_node.text = str(const_value)
 
         const_count_node = rqet.SubElement(outer_values_node, ns['resqml2'] + 'Count')
-        const_count_node.set(ns['xsi'] + 'type', ns['xsd'] + 'nonNegativeInteger')
+        const_count_node.set(ns['xsi'] + 'type', ns['xsd'] + 'positiveInteger')
         const_count_node.text = str(const_count)
 
     if root is not None:
